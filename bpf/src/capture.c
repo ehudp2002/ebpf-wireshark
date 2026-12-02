@@ -38,6 +38,8 @@ static void count_missed(void)
 
 static int capture_frame(struct __sk_buff *skb, __u32 direction)
 {
+    __u64 last = 0;
+    __u64 len = 0;
     __u32 cpu = bpf_get_smp_processor_id();
 
     __u32 frame_len = skb->len;
@@ -46,19 +48,19 @@ static int capture_frame(struct __sk_buff *skb, __u32 direction)
         return TC_ACT_UNSPEC;
     }
 
-    /* Derive a copy length in [1, MAX_CAPTURE_LEN] for the verifier. */
-    volatile __u32 last_byte_index = frame_len - 1;
-    __u64 last = last_byte_index;
-    if (last >= MAX_CAPTURE_LEN)
-        last = MAX_CAPTURE_LEN - 1;
-    __u64 len = last + 1;
+    // Calculate frame length, making sure it's at least 1 for the verifier
+    last = frame_len - 1;
+    last = last < MAX_CAPTURE_LEN ? last : MAX_CAPTURE_LEN - 1;
+    len = last + 1;
 
+    // Getting staging pointer
     packet_event_t *event = bpf_map_lookup_elem(&staging, &cpu);
     if (!event) {
         count_missed();
         return TC_ACT_UNSPEC;
     }
 
+    // Placing a sctucture contains packets headsrs and data in the staging buffer
     event->direction = direction;
     event->frame_len = frame_len;
     event->captured_len = len;
@@ -67,6 +69,7 @@ static int capture_frame(struct __sk_buff *skb, __u32 direction)
         return TC_ACT_UNSPEC;
     }
 
+    // Writing staging buffer to ringbuffer for the userspace
     if (bpf_ringbuf_output(&events, event, sizeof(*event) + len, 0))
         count_missed();
 

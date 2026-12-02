@@ -76,7 +76,7 @@ static struct capture *load_capture(void)
         return NULL;
     }
 
-    /* The BPF program uses the CPU ID as its staging array index. */
+    // The BPF program uses the CPU ID as its staging array index
     int cpus = libbpf_num_possible_cpus();
     int load_error = cpus > 0 ? bpf_map__set_max_entries(skel->maps.staging, cpus) : -EINVAL;
     if (!load_error)
