@@ -45,8 +45,7 @@ static void print_frame(const packet_event_t *event)
     const unsigned char *bytes = event->bytes;
     size_t len = event->captured_len;
 
-    printf("%s len=%u captured=%u", event->direction == PACKET_RX ? "RX" : "TX",
-           event->frame_len, event->captured_len);
+    printf("%s len=%u captured=%u", event->direction == PACKET_RX ? "RX" : "TX", event->frame_len, event->captured_len);
     if (len < event->frame_len)
         printf(" truncated");
 
