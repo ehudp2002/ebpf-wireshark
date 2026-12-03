@@ -14,7 +14,7 @@ all: $(BUILD)/packet-capture
 $(BUILD):
 	mkdir -p $@
 
-$(BUILD)/capture.o: bpf/src/capture.c bpf/include/packet.h | $(BUILD)
+$(BUILD)/capture.o: bpf/src/capture.c bpf/include/maps.h bpf/include/packet.h | $(BUILD)
 	$(CLANG) $(CPPFLAGS) -g -O2 -Wall -target bpf -Ibpf/include -I/usr/include/$(MULTIARCH) -c $< -o $@
 
 $(BUILD)/capture.skel.h: $(BUILD)/capture.o
