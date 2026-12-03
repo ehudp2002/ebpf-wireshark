@@ -8,7 +8,25 @@ observes incoming traffic (RX), and the egress hook observes outgoing traffic
 The programs copy packet bytes into a staging slot indexed by CPU and send
 each event to userspace through a BPF ring buffer. The userspace program
 prints a summary for each event and can also write a classic PCAP file for
-Wireshark or TShark. The capture length is capped at 262144 bytes per packet.
+Wireshark or TShark.
+
+## Packet size and missed captures
+
+The capture limit is **256 KiB per event**. TC measures the length of the
+kernel packet buffer (`skb->len`), including any link-layer header present.
+The maximum IP packet size depends on the protocol. An IPv4
+datagram can be at most 65,535 bytes including its IP header (RFC 791).
+IPv6 jumbograms can carry up to 4,294,967,295 bytes of payload (RFC 2675).
+
+If the buffer exceeds 256 KiB, the program captures its first 256 KiB.
+The terminal marks the event as `truncated`, and the PCAP record stores both
+the original length and the captured length. Truncation alone does not
+increment the missed capture counter.
+
+The BPF program increments `missed` for a zero-length buffer, a failed
+staging lookup, a packet copy failure, or a failed ring buffer submission.
+At shutdown, userspace reads the counter from the BPF map and prints
+`Missed captures: N` to standard error.
 
 ## Build on Debian
 
@@ -40,8 +58,7 @@ output="capture-$(date +%Y%m%d-%H%M%S).pcap"
 sudo ./build/packet-capture "$iface" "$output"
 ```
 
-Press Ctrl+C to finish. The program detaches its filters, reports its missed
-capture count on standard error, and closes the file. Packet summaries go
+Press Ctrl+C to finish. The program detaches its filters and closes the file. Packet summaries go
 to standard output.
 
 ## Capture from Python
