@@ -10,18 +10,6 @@
 #include "packet.h"
 #include "pcap.h"
 
-static bool valid_event(const packet_event_t *event, size_t size)
-{
-    if (size < sizeof(*event))
-        return false;
-
-    __u32 expected = event->frame_len;
-    if (expected > MAX_CAPTURE_LEN)
-        expected = MAX_CAPTURE_LEN;
-
-    return expected && event->direction <= PACKET_TX &&
-           event->captured_len == expected && size - sizeof(*event) == expected;
-}
 
 static void print_ipv4(const unsigned char *ip, size_t size)
 {
@@ -62,9 +50,6 @@ int handle_event(void *context, void *data, size_t size)
 {
     const packet_event_t *event = data;
     FILE *file = context;
-
-    if (!valid_event(event, size))
-        return -EINVAL;
 
     if (file && !write_pcap_packet(file, event)) {
         perror("write capture");
